@@ -1,0 +1,7 @@
+<!DOCTYPE gui>
+<!-- Konsole merges this into its own menus and keeps every other default shortcut -->
+<gui name="konsole" version="1">
+  <ActionProperties scheme="Default">
+    <Action name="split-view-auto" shortcut="Alt+Shift+D"/>
+  </ActionProperties>
+</gui>
