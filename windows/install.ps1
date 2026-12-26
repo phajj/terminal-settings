@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-    Installs PowerShell 7 and this repo's PowerShell profile.
+    Installs PowerShell 7, fzf and this repo's PowerShell profile.
 .DESCRIPTION
     Works from Windows PowerShell 5.1, which every Windows PC has. Run from the repo root:
     powershell -ExecutionPolicy Bypass -File .\windows\install.ps1
@@ -9,12 +9,12 @@
 
 $ErrorActionPreference = 'Stop'
 
-$PackageId = 'Microsoft.PowerShell' # PowerShell 7 in winget
 $ProfileSource = Join-Path $PSScriptRoot 'powershell/profile.ps1'
 
-function Test-PowerShell7 {
-    <# .SYNOPSIS Returns true when pwsh can be run. #>
-    return [bool](Get-Command pwsh -ErrorAction SilentlyContinue)
+function Test-Program {
+    <# .SYNOPSIS Returns true when a program can be run. #>
+    param([string]$Command)
+    return [bool](Get-Command $Command -ErrorAction SilentlyContinue)
 }
 
 function Update-SessionPath {
@@ -24,26 +24,39 @@ function Update-SessionPath {
     $env:PATH = @($env:PATH, $machinePath, $userPath) -join [IO.Path]::PathSeparator
 }
 
-function Install-PowerShell7 {
-    <# .SYNOPSIS Installs PowerShell 7 with winget, if it is missing. #>
-    if (Test-PowerShell7) {
-        Write-Host 'PowerShell 7 is already installed.'
+function Install-Program {
+    <# .SYNOPSIS Installs a program with winget, if it is missing. #>
+    param([string]$Name, [string]$Command, [string]$PackageId)
+
+    if (Test-Program $Command) {
+        Write-Host "$Name is already installed."
         return
     }
-    if (-not (Get-Command winget -ErrorAction SilentlyContinue)) {
+    if (-not (Test-Program 'winget')) {
         throw 'Missing winget. Install "App Installer" from the Microsoft Store, then run this again.'
     }
 
-    Write-Host 'Installing PowerShell 7...'
+    Write-Host "Installing $Name..."
     winget install --id $PackageId --exact --source winget --accept-package-agreements --accept-source-agreements
     if ($LASTEXITCODE -ne 0) {
-        throw "winget could not install PowerShell 7 (exit code $LASTEXITCODE). See its message above."
+        throw "winget could not install $Name (exit code $LASTEXITCODE). See its message above."
     }
 
     Update-SessionPath
-    if (-not (Test-PowerShell7)) {
-        throw 'PowerShell 7 was installed but pwsh was not found. Open a new terminal and run this again.'
+    if (-not (Test-Program $Command)) {
+        throw "$Name was installed but $Command was not found. Open a new terminal and run this again."
     }
+}
+
+function Install-FzfModule {
+    <# .SYNOPSIS Installs PSFzf, which connects fzf to Ctrl+R and Ctrl+T. #>
+    # Run in PowerShell 7, because Windows PowerShell keeps its modules elsewhere
+    $script = 'if (-not (Get-Module PSFzf -ListAvailable)) { Install-PSResource PSFzf -Repository PSGallery -TrustRepository -ErrorAction Stop }'
+    pwsh -NoProfile -Command $script
+    if ($LASTEXITCODE -ne 0) {
+        throw 'Could not install PSFzf. Check your internet connection, then run this again.'
+    }
+    Write-Host 'PSFzf is installed.'
 }
 
 function Install-Profile {
@@ -72,6 +85,8 @@ function Install-Profile {
     Write-Host "Installed the profile to $target"
 }
 
-Install-PowerShell7
+Install-Program -Name 'PowerShell 7' -Command 'pwsh' -PackageId 'Microsoft.PowerShell'
+Install-Program -Name 'fzf' -Command 'fzf' -PackageId 'junegunn.fzf'
+Install-FzfModule
 Install-Profile
 Write-Host 'Done. Open a new PowerShell 7 tab to use it.'

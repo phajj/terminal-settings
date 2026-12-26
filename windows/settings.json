@@ -49,9 +49,11 @@
         "defaults": 
         {
             "colorScheme": "Solarized Dark (Copy)",
+            "cursorShape": "filledBox",
             "font": 
             {
-                "face": "Hurmit Nerd Font"
+                "face": "Hurmit Nerd Font",
+                "size": 12
             }
         },
         "list": 
@@ -133,7 +135,7 @@
             "brightYellow": "#A1C3FF",
             "cursorColor": "#F1FF00",
             "cyan": "#2AA198",
-            "foreground": "#FFFFFF",
+            "foreground": "#E6E6E6",
             "green": "#859900",
             "name": "Solarized Dark (Copy)",
             "purple": "#D33682",
